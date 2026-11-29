@@ -4,7 +4,7 @@ A context-aware analytics and AI-agent platform. Give it an entity (a stock
 today; products, restaurants or portfolios later) and it returns live data,
 analytics, and an AI-generated explanation grounded in real data.
 
-Status: Phase 1 complete. Database models, TimescaleDB hypertable, historical loader, and REST API v1 are operational.
+Status: Phase 2 complete. Interactive web dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, and REST API v1 are operational.
 
 ## Vision
 
@@ -31,7 +31,7 @@ Docker, GitHub Actions, Terraform, Prometheus + Grafana.
 
 - [x] Phase 0: Repo, Docker Compose, CI
 - [x] Phase 1: Data layer and historical API
-- [ ] Phase 2: Dashboard frontend
+- [x] Phase 2: Dashboard frontend
 - [ ] Phase 3: Real-time pipeline
 - [ ] Phase 4: Analytics engine
 - [ ] Phase 5: News, sentiment and AI agent
@@ -70,3 +70,10 @@ python scripts/load_historical.py
 ```powershell
 uvicorn app.main:app --reload
 ```
+
+### 5. Run the Frontend Dashboard
+```powershell
+cd web
+npm run dev
+```
+Open [http://localhost:5173](http://localhost:5173) to view the interactive dashboard, explore the watchlist, and view real-time historical candlestick charts.
