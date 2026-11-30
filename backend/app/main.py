@@ -1,4 +1,6 @@
-from fastapi import FastAPI
+import asyncio
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.packs.markets.routes import router as markets_router
@@ -18,3 +20,16 @@ app.include_router(markets_router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.websocket("/ws/test")
+async def websocket_test(websocket: WebSocket):
+    await websocket.accept()
+    count = 0
+    try:
+        while True:
+            await websocket.send_json({"count": count})
+            count += 1
+            await asyncio.sleep(1)
+    except WebSocketDisconnect:
+        pass
