@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getEntities } from "../lib/api";
+import { usePriceStream } from "../lib/usePriceStream";
 
 type Props = {
   selectedSymbol: string | null;
@@ -7,6 +8,7 @@ type Props = {
 };
 
 export function Watchlist({ selectedSymbol, onSelect }: Props) {
+  const latestPrices = usePriceStream();
   const {
     data: entities,
     isLoading,
@@ -82,6 +84,7 @@ export function Watchlist({ selectedSymbol, onSelect }: Props) {
     <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "0.35rem" }}>
       {entities.map((e) => {
         const isSelected = e.symbol === selectedSymbol;
+        const livePrice = latestPrices[e.symbol];
         return (
           <li key={e.id}>
             <button
@@ -98,7 +101,14 @@ export function Watchlist({ selectedSymbol, onSelect }: Props) {
                 transition: "all 0.15s ease",
               }}
             >
-              <div style={{ fontWeight: 600, fontSize: "0.95rem" }}>{e.symbol}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontWeight: 600, fontSize: "0.95rem" }}>{e.symbol}</span>
+                {livePrice !== undefined && (
+                  <span style={{ fontSize: "0.85rem", fontWeight: 600, color: "#16a34a" }}>
+                    {livePrice.toFixed(2)}
+                  </span>
+                )}
+              </div>
               <div
                 style={{
                   fontSize: "0.75rem",

@@ -4,6 +4,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.packs.markets.routes import router as markets_router
+from app.packs.markets.ws import router as markets_ws_router
 
 app = FastAPI(title="Lens API")
 
@@ -15,6 +16,7 @@ app.add_middleware(
 )
 
 app.include_router(markets_router)
+app.include_router(markets_ws_router)
 
 
 @app.get("/health")
