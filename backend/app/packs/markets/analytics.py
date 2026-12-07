@@ -38,3 +38,13 @@ def correlation_matrix(price_series: dict[str, pd.Series]) -> pd.DataFrame:
     """
     combined = pd.DataFrame(price_series)
     return combined.corr()
+
+def detect_anomalies(df: pd.DataFrame, threshold: float = 2.5) -> pd.Series:
+    """
+    Flags days where the daily % change is more than `threshold` standard
+    deviations from the average daily % change — a simple, explainable
+    definition of "unusual" price movement.
+    """
+    pct_change = df["close"].pct_change()
+    z_scores = (pct_change - pct_change.mean()) / pct_change.std()
+    return z_scores.abs() > threshold
