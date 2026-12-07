@@ -1,13 +1,24 @@
+import json
+import os
+
+import redis
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import asc
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.models import Entity
+from app.packs.markets.analytics import bars_to_dataframe, correlation_matrix
 from app.packs.markets.models import MarketBar
 from app.packs.markets.schemas import EntityOut, MarketBarOut
 
 router = APIRouter(prefix="/api/v1", tags=["markets"])
+
+REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")
+if not os.path.exists("/.dockerenv") and "://redis:" in REDIS_URL:
+    REDIS_URL = REDIS_URL.replace("://redis:", "://localhost:")
+
+redis_client = redis.from_url(REDIS_URL)
 
 
 @router.get("/entities", response_model=list[EntityOut])
@@ -33,3 +44,32 @@ def get_bars(
         .all()
     )
     return bars
+
+
+@router.get("/analytics/correlation")
+def get_correlation(symbols: str, db: Session = Depends(get_db)):
+    cache_key = f"correlation:{symbols}"
+    cached = redis_client.get(cache_key)
+    if cached:
+        return json.loads(cached)
+
+    symbol_list = [s.strip() for s in symbols.split(",") if s.strip()]
+    price_series = {}
+
+    for symbol in symbol_list:
+        entity = db.query(Entity).filter(Entity.symbol == symbol).first()
+        if not entity:
+            raise HTTPException(status_code=404, detail=f"Unknown symbol: {symbol}")
+        bars = (
+            db.query(MarketBar)
+            .filter(MarketBar.entity_id == entity.id)
+            .order_by(MarketBar.ts)
+            .all()
+        )
+        df = bars_to_dataframe([{"ts": b.ts, "close": b.close} for b in bars])
+        price_series[symbol] = df["close"]
+
+    corr = correlation_matrix(price_series)
+    result = corr.to_dict()
+    redis_client.setex(cache_key, 3600, json.dumps(result))
+    return result

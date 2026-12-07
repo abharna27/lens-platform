@@ -30,3 +30,11 @@ def relative_strength_index(df: pd.DataFrame, window: int = 14) -> pd.Series:
     rs = avg_gain / avg_loss
     rsi = 100 - (100 / (1 + rs))
     return rsi
+
+def correlation_matrix(price_series: dict[str, pd.Series]) -> pd.DataFrame:
+    """
+    price_series: {"TCS.NS": Series of closes, "INFY.NS": Series of closes, ...}
+    Returns a symmetric matrix of correlation coefficients between each pair.
+    """
+    combined = pd.DataFrame(price_series)
+    return combined.corr()
