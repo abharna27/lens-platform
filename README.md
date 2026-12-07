@@ -4,7 +4,7 @@ A context-aware analytics and AI-agent platform. Give it an entity (a stock
 today; products, restaurants or portfolios later) and it returns live data,
 analytics, and an AI-generated explanation grounded in real data.
 
-Status: Phase 3 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, and live Redis Pub/Sub WebSocket streaming are operational.
+Status: Phase 4 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, live Redis Pub/Sub WebSocket streaming, and the analytics engine are operational.
 
 ## Vision
 
@@ -33,7 +33,7 @@ Docker, GitHub Actions, Terraform, Prometheus + Grafana.
 - [x] Phase 1: Data layer and historical API
 - [x] Phase 2: Dashboard frontend
 - [x] Phase 3: Real-time pipeline
-- [ ] Phase 4: Analytics engine
+- [x] Phase 4: Analytics engine
 - [ ] Phase 5: News, sentiment and AI agent
 - [ ] Phase 6: Auth and alerts
 - [ ] Phase 7: Production DevOps
@@ -46,6 +46,7 @@ Once the backend is running, interactive API documentation is available at `http
 - `GET /health` — Service health check.
 - `GET /api/v1/entities` — List tracked stock entities.
 - `GET /api/v1/entities/{symbol}/bars?limit=100` — Retrieve historical OHLCV price bars for a symbol (e.g. `TCS.NS`, `RELIANCE.NS`, `INFY.NS`).
+- `GET /api/v1/analytics/correlation?symbols=TCS.NS,INFY.NS` — Compute (and Redis-cache for 1 hour) the closing-price correlation matrix across symbols.
 - `WS /ws/prices` — Real-time WebSocket stream broadcasting live price ticks from Redis Pub/Sub (`prices` channel).
 
 ## Running locally

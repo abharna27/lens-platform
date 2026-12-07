@@ -5,6 +5,7 @@
 - **Phase 1:** Complete (Database models, TimescaleDB hypertable, Alembic migrations, idempotent historical data loader, REST API v1 endpoints, tests, and CI service).
 - **Phase 2:** Complete (Dashboard frontend, Watchlist sidebar, TradingView candlestick charts, TanStack Query integration, comprehensive loading/error states, and production API environment config).
 - **Phase 3:** Complete (Real-time price ingestion worker, Redis Pub/Sub broadcasting, FastAPI `/ws/prices` WebSocket endpoint, and live frontend `usePriceStream` integration).
+- **Phase 4:** Complete (Analytics engine with SMA, RSI, cross-symbol correlation matrix with Redis caching, z-score anomaly detection, and unit tests).
 
 ---
 
@@ -73,6 +74,22 @@ Lens streams live market ticks using a decoupled **Publisher → Broker → WebS
 
 ---
 
+## Analytics Engine
+
+Lens computes technical and statistical indicators on historical OHLCV bars inside `backend/app/packs/markets/analytics.py` using `pandas`:
+
+1. **Data Preparation (`bars_to_dataframe`):** Normalizes OHLCV bar dictionaries into a chronologically sorted, `DatetimeIndex`-indexed `DataFrame`.
+2. **Trend & Momentum Indicators:**
+   - **Simple Moving Average (`simple_moving_average`):** Rolling closing price mean over a configurable `window` (default `20` bars).
+   - **Relative Strength Index (`relative_strength_index`):** 0–100 momentum oscillator comparing rolling average gains vs. losses (default `14` bars).
+3. **Cross-Symbol Correlation (`correlation_matrix`):** Computes pairwise Pearson correlation coefficients across multiple symbols' closing prices.
+   - Exposed via `GET /api/v1/analytics/correlation?symbols=TCS.NS,INFY.NS,...` in `app/packs/markets/routes.py`.
+   - Results are cached in Redis under `correlation:{symbols}` with a 1-hour TTL (`setex(..., 3600, ...)`), avoiding repeated database queries and `pandas` recalculation on repeated requests.
+4. **Anomaly Detection (`detect_anomalies`):** Flags days whose daily percentage return exceeds `threshold` standard deviations (`z_scores.abs() > 2.5`) from the series mean—keeping flagged events transparent and verifiable without ML black boxes (see ADR 006).
+5. **Testing:** Pure-function unit tests in `backend/tests/test_analytics.py` verify indicator math deterministically using synthetic price series without touching PostgreSQL or external APIs.
+
+---
+
 ## Architectural Principles
 
 1. **Monorepo Structure**: Backend and frontend reside in one repo with independent package management.
@@ -94,3 +111,4 @@ Lens streams live market ticks using a decoupled **Publisher → Broker → WebS
 - [ADR 003: REST API Versioning, SQLAlchemy ORM, and Alembic Migrations](adr/003-rest-api-versioning-and-sqlalchemy.md)
 - [ADR 004: Charting Library Choice (TradingView Lightweight Charts)](adr/004-chart-library-choice.md)
 - [ADR 005: Real-Time Market Streaming via WebSockets and Redis Pub/Sub](adr/005-websockets-and-redis-pubsub.md)
+- [ADR 006: Z-Score Anomaly Detection Over Machine Learning](adr/006-zscore-anomaly-detection.md)
