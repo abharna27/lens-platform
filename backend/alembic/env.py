@@ -12,8 +12,8 @@ import sys
 
 sys.path.append(os.getcwd())
 
-from app.core.db import Base
-from app.core.models import Entity  # noqa
+from app.core.db import DATABASE_URL, Base
+from app.core.models import Document, Entity  # noqa
 from app.packs.markets.models import MarketBar  # noqa
 
 if config.config_file_name is not None:
@@ -24,13 +24,7 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
-
-database_url = os.environ.get("DATABASE_URL", "")
-# Auto-swap host 'db' to 'localhost' when running Alembic directly on the host machine
-if "@db:" in database_url:
-    database_url = database_url.replace("@db:", "@localhost:")
-
-config.set_main_option("sqlalchemy.url", database_url)
+config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
