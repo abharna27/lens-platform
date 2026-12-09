@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.models import Entity
+from app.packs.markets.agent import run_agent
 from app.packs.markets.analytics import bars_to_dataframe, correlation_matrix
 from app.packs.markets.models import MarketBar
 from app.packs.markets.schemas import EntityOut, MarketBarOut
@@ -73,3 +74,8 @@ def get_correlation(symbols: str, db: Session = Depends(get_db)):
     result = corr.to_dict()
     redis_client.setex(cache_key, 3600, json.dumps(result))
     return result
+
+@router.post("/agent/ask")
+def ask_agent(question: str, db: Session = Depends(get_db)):
+    answer = run_agent(db, question)
+    return {"answer": answer}
