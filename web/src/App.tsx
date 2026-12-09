@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Watchlist } from "./components/Watchlist";
 import { PriceChart } from "./components/PriceChart";
+import { AgentChat } from "./components/AgentChat";
 
 function App() {
   const [selectedSymbol, setSelectedSymbol] = useState<string | null>("RELIANCE.NS");
@@ -24,6 +25,7 @@ function App() {
         ) : (
           <p>Pick a symbol</p>
         )}
+        <AgentChat />
       </main>
     </div>
   );

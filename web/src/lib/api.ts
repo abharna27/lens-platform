@@ -31,3 +31,9 @@ export function getBars(symbol: string, limit = 200): Promise<MarketBar[]> {
     handleResponse<MarketBar[]>
   );
 }
+
+export function askAgent(question: string): Promise<{ answer: string }> {
+  return fetch(`${API_BASE}/api/v1/agent/ask?question=${encodeURIComponent(question)}`, {
+    method: "POST",
+  }).then(handleResponse<{ answer: string }>);
+}
