@@ -113,7 +113,8 @@ TOOL_DEFINITIONS = [
         "name": "run_safe_sql_query",
         "description": (
             "Run a read-only SQL SELECT query against the agent_market_summary view "
-            "(columns: symbol, ts, close, volume). Results are capped at 100 rows."
+            "(columns: symbol, ts, close, volume) for any aggregations, rankings, or "
+            "questions the other tools don't cover. Results are capped at 100 rows."
         ),
         "input_schema": {
             "type": "object",
