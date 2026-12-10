@@ -4,7 +4,7 @@ A context-aware analytics and AI-agent platform. Give it an entity (a stock
 today; products, restaurants or portfolios later) and it returns live data,
 analytics, and an AI-generated explanation grounded in real data.
 
-Status: Phase 4 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, live Redis Pub/Sub WebSocket streaming, and the analytics engine are operational.
+Status: Phase 5 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, live Redis Pub/Sub WebSocket streaming, analytics engine, news/FinBERT sentiment pipeline, and grounded Gemini AI agent are operational.
 
 ## Vision
 
@@ -34,7 +34,7 @@ Docker, GitHub Actions, Terraform, Prometheus + Grafana.
 - [x] Phase 2: Dashboard frontend
 - [x] Phase 3: Real-time pipeline
 - [x] Phase 4: Analytics engine
-- [ ] Phase 5: News, sentiment and AI agent
+- [x] Phase 5: News, sentiment and AI agent
 - [ ] Phase 6: Auth and alerts
 - [ ] Phase 7: Production DevOps
 - [ ] Phase 8: Polish and demo
@@ -47,6 +47,7 @@ Once the backend is running, interactive API documentation is available at `http
 - `GET /api/v1/entities` — List tracked stock entities.
 - `GET /api/v1/entities/{symbol}/bars?limit=100` — Retrieve historical OHLCV price bars for a symbol (e.g. `TCS.NS`, `RELIANCE.NS`, `INFY.NS`).
 - `GET /api/v1/analytics/correlation?symbols=TCS.NS,INFY.NS` — Compute (and Redis-cache for 1 hour) the closing-price correlation matrix across symbols.
+- `POST /api/v1/agent/ask?question=...` — Ask the grounded Gemini AI agent about recent prices, news sentiment, or SQL summaries (`agent_market_summary`).
 - `WS /ws/prices` — Real-time WebSocket stream broadcasting live price ticks from Redis Pub/Sub (`prices` channel).
 
 ## Running locally
@@ -80,7 +81,15 @@ cd backend
 python worker/ingest.py
 ```
 
-### 6. Run the Frontend Dashboard
+### 6. Fetch news & score sentiment (optional, for AI agent news context)
+```powershell
+cd backend
+.venv\Scripts\Activate.ps1
+python worker/news.py        # Ctrl+C after initial fetch
+python worker/sentiment.py   # scores pending articles with FinBERT
+```
+
+### 7. Run the Frontend Dashboard
 ```powershell
 cd web
 npm run dev

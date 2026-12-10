@@ -6,6 +6,7 @@
 - **Phase 2:** Complete (Dashboard frontend, Watchlist sidebar, TradingView candlestick charts, TanStack Query integration, comprehensive loading/error states, and production API environment config).
 - **Phase 3:** Complete (Real-time price ingestion worker, Redis Pub/Sub broadcasting, FastAPI `/ws/prices` WebSocket endpoint, and live frontend `usePriceStream` integration).
 - **Phase 4:** Complete (Analytics engine with SMA, RSI, cross-symbol correlation matrix with Redis caching, z-score anomaly detection, and unit tests).
+- **Phase 5:** Complete (RSS news ingestion worker, FinBERT sentiment scoring, grounded Gemini AI agent with hand-written tool loop, 4-layer text-to-SQL safety, and `AgentChat` UI).
 
 ---
 
@@ -17,25 +18,29 @@
                     │   (React + TypeScript + Vite + TanStack)│
                     │   • Watchlist (usePriceStream live WS)  │
                     │   • PriceChart (Lightweight Charts)     │
+                    │   • AgentChat (useMutation → /agent/ask)│
                     └──────────┬──────────────────▲───────────┘
                                │ REST (/api/v1)   │ WebSocket (/ws/prices)
                                ▼                  │
                     ┌─────────────────────────────────────────┐
                     │               FastAPI App               │
-                    │  • routes.py (REST)  • ws.py (Pub/Sub)  │
-                    └──────────┬──────────────────▲───────────┘
-                               │ SQLAlchemy       │ SUBSCRIBE prices
-                               ▼                  │
-              ┌────────────────────────┐  ┌───────┴─────────────────┐
+                    │  • routes.py (REST + AI Agent)          │
+                    │  • ws.py (Pub/Sub)                      │
+                    └──────────┬──────────┬───────▲───────────┘
+                               │          │       │ SUBSCRIBE prices
+                               │          ▼       │
+              ┌────────────────┴───────┐  ┌───────┴─────────────────┐
               │ PostgreSQL+TimescaleDB │  │          Redis          │
               │ • entities             │  │ • Pub/Sub ("prices")    │
-              │ • market_bars          │  │ • Cache (latest:symbol) │
-              └────────────────────────┘  └───────▲─────────────────┘
-                                                  │ PUBLISH prices
-                                          ┌───────┴─────────────────┐
-                                          │    Ingestion Worker     │
-                                          │ (worker/ingest.py)      │
-                                          └─────────────────────────┘
+              │ • market_bars          │  │ • Cache (latest, corr)  │
+              │ • documents (news+sent)│  └───────▲─────────────────┘
+              │ • agent_market_summary │          │ PUBLISH prices
+              └──────────▲─────────────┘  ┌───────┴─────────────────┐
+                         │                │    Ingestion Worker     │
+              ┌──────────┴─────────────┐  │ (worker/ingest.py)      │
+              │  News & FinBERT Workers│  └─────────────────────────┘
+              │ (news.py, sentiment.py)│
+              └────────────────────────┘
 ```
 
 ---
@@ -90,6 +95,20 @@ Lens computes technical and statistical indicators on historical OHLCV bars insi
 
 ---
 
+## News, Sentiment & AI Agent Pipeline
+
+Phase 5 grounds an AI assistant in verified database facts (prices, news headlines, and sentiment scores):
+
+1. **News Ingestion (`backend/worker/news.py`):** Polls Google News RSS feeds via `feedparser` for tracked symbols (`TCS.NS`, `RELIANCE.NS`, `INFY.NS`) and deduplicates articles by unique `url` into the `documents` table.
+2. **Local Sentiment Scoring (`backend/worker/sentiment.py`):** Queries unscored rows (`sentiment_score IS NULL`) and scores headlines locally using Hugging Face `ProsusAI/finbert`, storing both `sentiment_label` and numeric `sentiment_score`.
+3. **Grounded Tool-Calling Agent (`backend/app/packs/markets/agent.py` & `agent_tools.py`):**
+   - Uses a hand-written 5-round tool loop over `google-genai` (`gemini-3.8-flash`) rather than an opaque framework (see ADR 007).
+   - Provides three tools: `get_price_history`, `get_recent_news`, and `run_safe_sql_query`.
+   - Protects SQL execution via four defense-in-depth layers: `readonly_agent` Postgres role, allowlisted `agent_market_summary` view, Python `SELECT`-only filter + `LIMIT 100` subquery + `3000ms` statement timeout, and prompt-level data/instruction separation (see ADR 008).
+4. **Frontend Chat (`web/src/components/AgentChat.tsx`):** Uses TanStack Query's `useMutation` to call `POST /api/v1/agent/ask` on user submission with explicit pending, error, and formatted answer states.
+
+---
+
 ## Architectural Principles
 
 1. **Monorepo Structure**: Backend and frontend reside in one repo with independent package management.
@@ -112,3 +131,5 @@ Lens computes technical and statistical indicators on historical OHLCV bars insi
 - [ADR 004: Charting Library Choice (TradingView Lightweight Charts)](adr/004-chart-library-choice.md)
 - [ADR 005: Real-Time Market Streaming via WebSockets and Redis Pub/Sub](adr/005-websockets-and-redis-pubsub.md)
 - [ADR 006: Z-Score Anomaly Detection Over Machine Learning](adr/006-zscore-anomaly-detection.md)
+- [ADR 007: Hand-Written Tool-Calling Loop Over Agent Frameworks](adr/007-hand-written-tool-loop.md)
+- [ADR 008: Layered Text-to-SQL Safety (Defense in Depth)](adr/008-layered-text-to-sql-safety.md)
