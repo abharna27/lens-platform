@@ -64,6 +64,6 @@ def run_agent(db: Session, user_question: str) -> str:
                 types.Part.from_function_response(name=fc.name, response=result)
             )
 
-        contents.append(types.Content(role="tool", parts=tool_parts))
+        contents.append(types.Content(role="user", parts=tool_parts))
 
     return "I wasn't able to complete this within the allowed steps."
