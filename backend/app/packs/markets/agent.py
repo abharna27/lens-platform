@@ -38,9 +38,10 @@ def run_agent(db: Session, user_question: str) -> str:
         )
     ]
 
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
     for _ in range(5):  # hard limit on tool-calling rounds, to prevent infinite loops
         response = client.models.generate_content(
-            model="gemini-3.8-flash",
+            model=model,
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,

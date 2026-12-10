@@ -102,7 +102,7 @@ Phase 5 grounds an AI assistant in verified database facts (prices, news headlin
 1. **News Ingestion (`backend/worker/news.py`):** Polls Google News RSS feeds via `feedparser` for tracked symbols (`TCS.NS`, `RELIANCE.NS`, `INFY.NS`) and deduplicates articles by unique `url` into the `documents` table.
 2. **Local Sentiment Scoring (`backend/worker/sentiment.py`):** Queries unscored rows (`sentiment_score IS NULL`) and scores headlines locally using Hugging Face `ProsusAI/finbert`, storing both `sentiment_label` and numeric `sentiment_score`.
 3. **Grounded Tool-Calling Agent (`backend/app/packs/markets/agent.py` & `agent_tools.py`):**
-   - Uses a hand-written 5-round tool loop over `google-genai` (`gemini-3.8-flash`) rather than an opaque framework (see ADR 007).
+   - Uses a hand-written 5-round tool loop over `google-genai` (`gemini-3.5-flash-lite`) rather than an opaque framework (see ADR 007).
    - Provides three tools: `get_price_history`, `get_recent_news`, and `run_safe_sql_query`.
    - Protects SQL execution via four defense-in-depth layers: `readonly_agent` Postgres role, allowlisted `agent_market_summary` view, Python `SELECT`-only filter + `LIMIT 100` subquery + `3000ms` statement timeout, and prompt-level data/instruction separation (see ADR 008).
 4. **Frontend Chat (`web/src/components/AgentChat.tsx`):** Uses TanStack Query's `useMutation` to call `POST /api/v1/agent/ask` on user submission with explicit pending, error, and formatted answer states.
