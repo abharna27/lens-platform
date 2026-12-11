@@ -78,12 +78,13 @@ def test_expired_token_returns_401():
 
 
 def test_cannot_access_other_users_watchlist_by_id():
+    symbol = "TEST_AUTH_SYM.NS"
     db = SessionLocal()
     created_entity = None
     try:
-        entity = db.query(Entity).filter(Entity.symbol == "TCS.NS").first()
+        entity = db.query(Entity).filter(Entity.symbol == symbol).first()
         if not entity:
-            entity = Entity(symbol="TCS.NS", name="Tata Consultancy Services")
+            entity = Entity(symbol=symbol, name="Auth Test Entity")
             db.add(entity)
             db.commit()
             db.refresh(entity)
@@ -112,7 +113,7 @@ def test_cannot_access_other_users_watchlist_by_id():
 
         created = client.post(
             "/api/v1/watchlists",
-            json={"symbol": "TCS.NS"},
+            json={"symbol": symbol},
             headers={"Authorization": f"Bearer {token_a}"},
         )
         assert created.status_code == 201
@@ -134,7 +135,12 @@ def test_cannot_access_other_users_watchlist_by_id():
         if created_entity:
             db = SessionLocal()
             try:
-                db.query(Entity).filter(Entity.id == created_entity.id).delete()
+                db.query(Watchlist).filter(
+                    Watchlist.entity_id == created_entity.id
+                ).delete(synchronize_session=False)
+                db.query(Entity).filter(Entity.id == created_entity.id).delete(
+                    synchronize_session=False
+                )
                 db.commit()
             finally:
                 db.close()
