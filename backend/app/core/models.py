@@ -25,3 +25,11 @@ class Document(Base):
     published_at = Column(DateTime(timezone=True), nullable=False, index=True)
     sentiment_score = Column(Float, nullable=True)
     sentiment_label = Column(String, nullable=True)
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True)
+    email = Column(String, unique=True, nullable=False, index=True)
+    hashed_password = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
