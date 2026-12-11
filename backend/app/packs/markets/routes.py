@@ -79,3 +79,4 @@ def get_correlation(symbols: str, db: Session = Depends(get_db)):
 def ask_agent(question: str, db: Session = Depends(get_db)):
     answer = run_agent(db, question)
     return {"answer": answer}
+

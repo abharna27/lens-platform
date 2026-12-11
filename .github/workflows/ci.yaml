@@ -50,6 +50,7 @@ jobs:
       - name: Run tests
         env:
           DATABASE_URL: postgresql://lens:change_me@localhost:5432/lens
+          JWT_SECRET: ci-test-jwt-secret
         run: python -m pytest
 
   web:

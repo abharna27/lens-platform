@@ -3,6 +3,7 @@ import asyncio
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.routes import router as auth_router
 from app.packs.markets.routes import router as markets_router
 from app.packs.markets.ws import router as markets_ws_router
 
@@ -15,6 +16,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router)
 app.include_router(markets_router)
 app.include_router(markets_ws_router)
 
