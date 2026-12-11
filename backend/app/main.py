@@ -2,12 +2,18 @@ import asyncio
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
+from app.core.limiter import limiter
 from app.core.routes import router as auth_router
+from app.core.routes import user_router
 from app.packs.markets.routes import router as markets_router
 from app.packs.markets.ws import router as markets_ws_router
 
 app = FastAPI(title="Lens API")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
@@ -17,6 +23,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(user_router)
 app.include_router(markets_router)
 app.include_router(markets_ws_router)
 

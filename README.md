@@ -4,7 +4,7 @@ A context-aware analytics and AI-agent platform. Give it an entity (a stock
 today; products, restaurants or portfolios later) and it returns live data,
 analytics, and an AI-generated explanation grounded in real data.
 
-Status: Phase 5 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, live Redis Pub/Sub WebSocket streaming, analytics engine, news/FinBERT sentiment pipeline, and grounded Gemini AI agent are operational.
+Status: Phase 6 complete. Interactive dashboard, Watchlist, TradingView candlestick charts, TimescaleDB, REST API v1, live Redis Pub/Sub WebSocket streaming, analytics engine, news/FinBERT sentiment pipeline, grounded Gemini AI agent, and JWT-authenticated user watchlists/alerts are operational.
 
 ## Vision
 
@@ -35,7 +35,7 @@ Docker, GitHub Actions, Terraform, Prometheus + Grafana.
 - [x] Phase 3: Real-time pipeline
 - [x] Phase 4: Analytics engine
 - [x] Phase 5: News, sentiment and AI agent
-- [ ] Phase 6: Auth and alerts
+- [x] Phase 6: Auth and alerts
 - [ ] Phase 7: Production DevOps
 - [ ] Phase 8: Polish and demo
 
@@ -48,6 +48,8 @@ Once the backend is running, interactive API documentation is available at `http
 - `GET /api/v1/entities/{symbol}/bars?limit=100` — Retrieve historical OHLCV price bars for a symbol (e.g. `TCS.NS`, `RELIANCE.NS`, `INFY.NS`).
 - `GET /api/v1/analytics/correlation?symbols=TCS.NS,INFY.NS` — Compute (and Redis-cache for 1 hour) the closing-price correlation matrix across symbols.
 - `POST /api/v1/agent/ask?question=...` — Ask the grounded Gemini AI agent about recent prices, news sentiment, or SQL summaries (`agent_market_summary`).
+- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/me` — Rate-limited JWT authentication endpoints.
+- `GET/POST/DELETE /api/v1/watchlists` & `GET/POST/DELETE /api/v1/alerts` — Per-user scoped watchlist and price-alert endpoints.
 - `WS /ws/prices` — Real-time WebSocket stream broadcasting live price ticks from Redis Pub/Sub (`prices` channel).
 
 ## Running locally

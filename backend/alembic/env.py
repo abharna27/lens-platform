@@ -13,7 +13,7 @@ import sys
 sys.path.append(os.getcwd())
 
 from app.core.db import DATABASE_URL, Base
-from app.core.models import Document, Entity  # noqa
+from app.core.models import Alert, Document, Entity, User, Watchlist  # noqa
 from app.packs.markets.models import MarketBar  # noqa
 
 if config.config_file_name is not None:

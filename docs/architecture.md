@@ -7,6 +7,7 @@
 - **Phase 3:** Complete (Real-time price ingestion worker, Redis Pub/Sub broadcasting, FastAPI `/ws/prices` WebSocket endpoint, and live frontend `usePriceStream` integration).
 - **Phase 4:** Complete (Analytics engine with SMA, RSI, cross-symbol correlation matrix with Redis caching, z-score anomaly detection, and unit tests).
 - **Phase 5:** Complete (RSS news ingestion worker, FinBERT sentiment scoring, grounded Gemini AI agent with hand-written tool loop, 4-layer text-to-SQL safety, and `AgentChat` UI).
+- **Phase 6:** Complete (Bcrypt password hashing, stateless JWT access + refresh auth, `slowapi` rate limiting, `Watchlist` and `Alert` models with per-user data scoping, and auth/isolation tests).
 
 ---
 
@@ -109,6 +110,21 @@ Phase 5 grounds an AI assistant in verified database facts (prices, news headlin
 
 ---
 
+## Authentication, Multi-Tenancy & Alerts
+
+Phase 6 adds user accounts, protected personal watchlists, and alert configuration in `backend/app/core/`:
+
+1. **Password Security & JWTs (`app/core/security.py`):**
+   - Passwords are hashed with `bcrypt` via `passlib`.
+   - `POST /api/v1/auth/register` and `POST /api/v1/auth/login` issue short-lived `HS256` access tokens (`15m`, `"type": "access"`) and refresh tokens (`7d`, `"type": "refresh"`), with `POST /api/v1/auth/refresh` issuing new access tokens (see ADR 009).
+   - Both `/register` and `/login` are rate-limited (`10/minute` per IP) via `slowapi` (`app/core/limiter.py`) to mitigate brute-force guessing.
+2. **Per-User Data Scoping (`app/core/models.py` & `routes.py`):**
+   - `Watchlist` (`watchlists`) and `Alert` (`alerts`) tables tie each record to `users.id` via indexed foreign keys.
+   - All `/api/v1/watchlists` and `/api/v1/alerts` endpoints extract identity exclusively from `Depends(get_current_user)` and filter every lookup/delete by `user_id == current_user.id`, returning `404` if another user's ID is requested (see ADR 010).
+3. **Verification (`backend/tests/test_auth.py`):** Covers duplicate registration (`400`), wrong-password login (`401`), missing/expired tokens (`401`), valid `/me` lookup, cross-user watchlist ID isolation (`404`), and rate-limit enforcement (`429`).
+
+---
+
 ## Architectural Principles
 
 1. **Monorepo Structure**: Backend and frontend reside in one repo with independent package management.
@@ -133,3 +149,5 @@ Phase 5 grounds an AI assistant in verified database facts (prices, news headlin
 - [ADR 006: Z-Score Anomaly Detection Over Machine Learning](adr/006-zscore-anomaly-detection.md)
 - [ADR 007: Hand-Written Tool-Calling Loop Over Agent Frameworks](adr/007-hand-written-tool-loop.md)
 - [ADR 008: Layered Text-to-SQL Safety (Defense in Depth)](adr/008-layered-text-to-sql-safety.md)
+- [ADR 009: Stateless JWT Authentication (Access + Refresh Tokens) & Auth Rate Limiting](adr/009-jwt-access-and-refresh-tokens.md)
+- [ADR 010: Per-User Data Scoping (Row-Level Multi-Tenancy Rule)](adr/010-per-user-data-scoping.md)

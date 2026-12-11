@@ -29,8 +29,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
 
 
-def create_access_token(user_id: int) -> str:
-    expire = datetime.now(UTC) + timedelta(minutes=15)
+def create_access_token(
+    user_id: int, expires_delta: timedelta | None = None
+) -> str:
+    expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=15))
     payload = {"sub": str(user_id), "exp": expire, "type": "access"}
     return jwt.encode(payload, _get_secret_key(), algorithm=ALGORITHM)
 
@@ -49,10 +51,10 @@ def decode_token(token: str) -> dict:
 
 
 def get_current_user(
-    authorization: str = Header(...),
+    authorization: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
-    if not authorization.startswith("Bearer "):
+    if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing or malformed token")
 
     token = authorization.removeprefix("Bearer ")
